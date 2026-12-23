@@ -44,7 +44,7 @@ input,select{width:100%;padding:9px 11px;border:1px solid var(--br);border-radiu
 <main id="app"></main>
 <script>
 // === Set this to your deployed API address (no trailing slash) ===
-var API=';
+var API='';
 var S={v:'shop',cat:'',q:'',pg:1,more:false,cats:[],prods:[],cart:[],me:null,tok:'',msg:'',mode:'login',role:'customer',pf:'pending',bulk:''};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
