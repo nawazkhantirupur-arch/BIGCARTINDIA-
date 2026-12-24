@@ -44,6 +44,7 @@ td .th{cursor:default}
 footer.site{background:var(--pri2);color:#cbd5e1;padding:22px 16px;margin-top:30px;font-size:14px;line-height:1.7}
 footer.site .in{max-width:1100px;margin:0 auto}footer.site a{color:#fff;margin:0 14px 4px 0;display:inline-block}footer.site b{color:#fff}
 .ph{background:#fde68a;color:#78350f;padding:0 4px;border-radius:4px}
+body{min-height:100vh;display:flex;flex-direction:column}main{flex:1;width:100%}footer.site{width:100%}footer.site #bcfoot div{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -56,10 +57,8 @@ footer.site .in{max-width:1100px;margin:0 auto}footer.site a{color:#fff;margin:0
 <footer class="site"><div class="in">
 <div><b>Policies</b><br>
 <a href="/terms.html">Terms and Conditions</a><a href="/privacy.html">Privacy Policy</a><a href="/returns-refunds.html">Returns, Refunds and Replacement</a><a href="/cancellation.html">Cancellation Policy</a><a href="/anti-phishing.html">Anti-Phishing Alert</a><a href="/intellectual-property.html">Intellectual Property Policy</a><a href="/responsible-disclosure.html">Responsible Disclosure</a><a href="/hall-of-fame.html">Hall of Fame</a><a href="/whistleblower.html">Whistle-blower Policy</a><a href="/third-party-terms.html">Third Party Terms</a><a href="/influencer-terms.html">Influencer Marketing Terms</a></div>
-<div style="margin-top:10px"><b>Grievance Officer</b>: <span data-c="grievanceName"></span>, <span data-c="grievanceDesignation"></span> &middot; <a data-mail="grievanceEmail"></a> &middot; <span data-c="grievancePhone"></span> &middot; We acknowledge complaints within 48 hours and aim to resolve them within one month.</div>
-<div style="margin-top:6px"><b>Customer support</b>: <a data-mail="supportEmail"></a> &middot; <span data-c="supportPhone"></span> (<span data-c="supportHours"></span>)</div>
-<div style="margin-top:6px"><span data-c="company"></span> &middot; <span data-c="address"></span> &middot; GSTIN: <span data-c="gstin"></span></div>
-<div style="margin-top:6px">&copy; BIG CART INDIA. All rights reserved.</div>
+<div id="bcfoot" style="margin-top:10px"></div>
+<div style="margin-top:8px">&copy; BIG CART INDIA. All rights reserved.</div>
 </div></footer>
 <script src="/site-config.js"></script><script src="/policy.js"></script>
 <script>
@@ -106,7 +105,7 @@ async function shop(){
  S.cats.forEach(function(c){h+='<button class="chip '+(S.cat==c.id?'on':'')+'" onclick="setCat('+c.id+')">'+esc(c.name)+'</button>'});
  h+='</div><div class="grid">';
  S.prods.forEach(function(p){h+='<div class="card"><div class="pimg'+(p.image?' im':'')+'">'+pic(p.image,p.icon)+'</div><div>'+esc(p.name)+'</div><div class="mut">by '+esc(p.vendor)+'</div><div class="price">'+(p.price_max>p.price?'From ':'')+inr(p.price)+'</div><div class="mut">'+(p.nv>1?p.nv+' options · ':'')+p.stock+' in stock</div><br><button onclick="openP('+p.id+')">'+(p.nv>1?'Choose options':'View')+'</button></div>'});
- if(!S.prods.length)h+='<div class="mut">No products yet. Products appear here once the admin or an approved vendor lists them.</div>';
+ if(!S.prods.length)h+='<div class="mut" style="grid-column:1/-1">No products yet. Products appear here once the admin or an approved vendor lists them.</div>';
  if(S.more)h+='<div style="grid-column:1/-1;text-align:center"><button onclick="act(function(){return loadProds(true)})">Load more</button></div>';
  return h+'</div>';
 }
