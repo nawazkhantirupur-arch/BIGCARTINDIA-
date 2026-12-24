@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BIG CART INDIA</title>
+<meta name="claude:search" content="BIG CART INDIA is a multi-vendor online marketplace prototype similar to Amazon or Flipkart. Customers browse and buy, vendors list products with a 10% to 50% margin, and one admin approves vendors and products. Clean orange and navy design with light and dark modes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#14213d;--mut:#6b7280;--br:#e5e7eb;--pri:#ff6a00;--pri2:#14213d;--ok:#16a34a;--bad:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--card:#172036;--tx:#eef1f8;--mut:#9aa4b8;--br:#26304a;--pri2:#2b3a63;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--card:#172036;--tx:#eef1f8;--mut:#9aa4b8;--br:#26304a;--pri2:#2b3a63;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--pri2);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px;cursor:pointer}.logo b{color:var(--pri)}
+header input{flex:1;min-width:160px;padding:10px 14px;border-radius:999px;border:0;font-size:14px}
+button,.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer;font-size:14px}
+button.g{background:transparent;border:1px solid var(--br);color:var(--tx)}button.h{background:rgba(255,255,255,.14)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:14px}
+.pimg{font-size:54px;text-align:center;background:var(--bg);border-radius:10px;padding:18px 0;margin-bottom:10px}
+.price{font-weight:800;font-size:18px}.mut{color:var(--mut);font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px}
+.chip{white-space:nowrap;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:999px;padding:7px 14px;font-size:13px}.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.hero{background:linear-gradient(120deg,var(--pri2),#3a1c71 60%,var(--pri));color:#fff;border-radius:18px;padding:26px;margin-bottom:16px}
+.hero h1{margin:0 0 6px;font-size:26px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--br);border-radius:8px;background:var(--card);color:var(--tx);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--br);white-space:nowrap}
+.tag{padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}.pending{background:#fef3c7;color:#92400e}.approved{background:#dcfce7;color:#166534}.rejected{background:#fee2e2;color:#991b1b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}.stat b{font-size:22px;display:block}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.msg{background:var(--pri2);color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+
+.pimg.im{padding:0;font-size:0;background:none}.pimg img{width:100%;height:160px;object-fit:cover;border-radius:10px;display:block}
+.gal .mainimg{background:var(--bg);border-radius:12px;text-align:center;font-size:90px;padding:10px 0;margin-bottom:10px}.gal .mainimg img{max-width:100%;max-height:340px;object-fit:contain;border-radius:10px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.th{width:56px;height:56px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;vertical-align:middle}.th.on{border-color:var(--pri)}
+.tw1{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.x{padding:0 7px;font-size:12px}
+td .th{cursor:default}
+.chip.na{opacity:.45;text-decoration:line-through}
+.warn{background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<span class="logo" onclick="go('shop')">BIG CART <b>INDIA</b></span>
+<input id="q" placeholder="Search products…" oninput="sq(this.value)">
+<span id="nav"></span>
+</header>
+<main id="app"></main>
+<script>
+var API='';
+var S={v:'shop',cat:'',q:'',pg:1,more:false,cats:[],prods:[],cart:[],me:null,tok:'',msg:'',mode:'login',role:'customer',pf:'pending',bulk:'',pd:null,sel:{},gi:null,names:[],rows:[],imgs:[],mine:[]};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function inr(n){return '₹'+Number(n).toLocaleString('en-IN')}
+function val(i){return document.getElementById(i).value.trim()}
+function pic(src,icon){return src?'<img src="'+esc(src)+'" loading="lazy" alt="">':esc(icon)}
+async function api(p,o){o=o||{};var h={'Content-Type':'application/json'};if(S.tok)h.Authorization='Bearer '+S.tok;var r;
+ try{r=await fetch(API+p,{method:o.m||'GET',headers:h,body:o.b?JSON.stringify(o.b):undefined})}catch(e){throw new Error('Cannot reach the server. Check the API address.')}
+ var d={};try{d=await r.json()}catch(e){}
+ if(r.status==401&&S.tok){S.tok='';S.me=null;ls('bc_t',null);ls('bc_u',null)}
+ if(!r.ok)throw new Error(d.error||'Request failed');return d}
+function act(f){return f().catch(function(e){S.msg=e.message}).then(draw)}
+function go(v){S.v=v;S.msg='';draw()}
+async function loadCats(){S.cats=await api('/api/categories')}
+async function loadProds(more){S.pg=more?S.pg+1:1;var d=await api('/api/products?limit=24&page='+S.pg+(S.cat?'&category='+S.cat:'')+(S.q?'&q='+encodeURIComponent(S.q):''));S.prods=more?S.prods.concat(d):d;S.more=d.length==24}
+var T;function sq(v){S.q=v;S.v='shop';clearTimeout(T);T=setTimeout(function(){act(function(){return loadProds()})},350)}
+function setCat(c){S.cat=c;S.v='shop';act(function(){return loadProds()})}
+// ---- images: shrink in the browser (max 900px JPEG) then upload ----
+function shrink(file){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(file);
+ im.onload=function(){var s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
+  var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  c.toBlob(function(b){b?res(b):rej(new Error('Could not process the image'))},'image/jpeg',0.72)};
+ im.onerror=function(){rej(new Error('That file is not a valid image'))};im.src=u})}
+async function upImg(file){var b=await shrink(file),r=await fetch(API+'/api/upload',{method:'POST',headers:{'Authorization':'Bearer '+S.tok,'Content-Type':'image/jpeg'},body:b}),d={};
+ try{d=await r.json()}catch(e){}if(!r.ok)throw new Error(d.error||'Upload failed');return d.url}
+async function upMany(files,room){var out=[];files=Array.prototype.slice.call(files,0,room);for(var i=0;i<files.length;i++)out.push(await upImg(files[i]));return out}
+async function draw(){
+ var h='<button class="h" onclick="go(\'cart\')">🛒 Cart ('+S.cart.reduce(function(s,c){return s+c.qty},0)+')</button> ';
+ h+=S.me?'<button class="h" onclick="go(\'dash\')">'+esc(S.me.name)+' · '+S.me.role+'</button> <button class="h" onclick="logout()">Logout</button>':'<button onclick="go(\'auth\')">Login / Sign up</button>';
+ document.getElementById('nav').innerHTML=h;
+ var m=S.msg?'<div class="msg">'+esc(S.msg)+'</div>':'',body;
+ try{body=await ({shop:shop,pd:pdv,cart:cart,auth:auth,dash:dash}[S.v])()}catch(e){body='<div class="msg">'+esc(e.message)+'</div>'+(S.me?'':await auth())}
+ document.getElementById('app').innerHTML=m+body;
+ if(document.getElementById('pc'))catOpts();
+ if(document.getElementById('ig'))ig();
+}
+function logout(){S.tok='';S.me=null;ls('bc_t',null);ls('bc_u',null);go('shop')}
+async function shop(){
+ var h='<div class="hero"><h1>இந்தியாவின் Big Marketplace</h1><div>Thousands of vendors · One cart · Best prices</div></div><div class="chips"><button class="chip '+(S.cat==''?'on':'')+'" onclick="setCat(\'\')">All</button>';
+ S.cats.forEach(function(c){h+='<button class="chip '+(S.cat==c.id?'on':'')+'" onclick="setCat('+c.id+')">'+esc(c.name)+'</button>'});
+ h+='</div><div class="grid">';
+ S.prods.forEach(function(p){h+='<div class="card"><div class="pimg'+(p.image?' im':'')+'">'+pic(p.image,p.icon)+'</div><div>'+esc(p.name)+'</div><div class="mut">by '+esc(p.vendor)+'</div><div class="price">'+(p.price_max>p.price?'From ':'')+inr(p.price)+'</div><div class="mut">'+(p.nv>1?p.nv+' options · ':'')+p.stock+' in stock</div><br><button onclick="openP('+p.id+')">'+(p.nv>1?'Choose options':'View')+'</button></div>'});
+ if(!S.prods.length)h+='<div class="mut">No products yet. Products appear here once the admin or an approved vendor lists them.</div>';
+ if(S.more)h+='<div style="grid-column:1/-1;text-align:center"><button onclick="act(function(){return loadProds(true)})">Load more</button></div>';
+ return h+'</div>';
+}
+function openP(id){act(async function(){var p=await api('/api/products/'+id),f=p.variants.find(function(v){return v.stock>0})||p.variants[0];S.pd=p;S.sel={};S.gi=null;p.option_names.forEach(function(n){S.sel[n]=f.options[n]});S.v='pd';S.msg=''})}
+function vmatch(){var p=S.pd;return p.variants.find(function(v){return p.option_names.every(function(n){return v.options[n]===S.sel[n]})})}
+function selOpt(b){var p=S.pd,n=b.dataset.n,x=b.dataset.v;S.sel[n]=x;S.gi=null;
+ if(!p.variants.some(function(v){return p.option_names.every(function(m){return v.options[m]===S.sel[m]})})){
+  var f=p.variants.filter(function(v){return v.options[n]===x});f=f.find(function(v){return v.stock>0})||f[0];
+  if(f)p.option_names.forEach(function(m){S.sel[m]=f.options[m]})}
+ draw()}
+function avail(n,x){var p=S.pd;return p.variants.some(function(v){return v.stock>0&&v.options[n]===x&&p.option_names.every(function(m){return m===n||v.options[m]===S.sel[m]})})}
+function setGi(i){S.gi=i;draw()}
+async function pdv(){
+ var p=S.pd,v=vmatch(),imgs=p.images||[],main=(S.gi==null&&v&&v.image)?v.image:imgs[S.gi||0];
+ var h='<button class="g" onclick="go(\'shop\')">← Back to products</button><div class="card" style="margin-top:12px"><div class="gal"><div class="mainimg">'+pic(main,p.icon)+'</div>';
+ if(imgs.length>1){h+='<div class="thumbs">'+imgs.map(function(u,i){return'<img class="th '+(main==u?'on':'')+'" src="'+esc(u)+'" onclick="setGi('+i+')" alt="">'}).join('')+'</div>'}
+ h+='</div><h2 style="margin:10px 0 4px">'+esc(p.name)+'</h2><div class="mut">by '+esc(p.vendor)+' · '+esc(p.category)+'</div><p>'+esc(p.description)+'</p>';
+ p.option_names.forEach(function(n){var vals=[];p.variants.forEach(function(x){if(vals.indexOf(x.options[n])<0)vals.push(x.options[n])});
+  h+='<label>'+esc(n)+': <b>'+esc(S.sel[n])+'</b></label><div class="chips">'+vals.map(function(x){return'<button class="chip '+(S.sel[n]===x?'on':(avail(n,x)?'':'na'))+'" data-n="'+esc(n)+'" data-v="'+esc(x)+'" onclick="selOpt(this)">'+esc(x)+'</button>'}).join('')+'</div>'});
+ h+=v?'<div class="price">'+inr(v.price)+'</div><div class="mut">'+(v.stock>0?v.stock+' in stock':'Out of stock')+(v.sku?' · SKU '+esc(v.sku):'')+'</div><br><button '+(v.stock>0?'':'disabled')+' onclick="addV('+v.id+')">Add to cart</button>':'<div class="mut">This combination is not available.</div>';
+ return h+'</div>';
+}
+function addV(vid){var p=S.pd,v=p.variants.find(function(x){return x.id==vid}),c=S.cart.find(function(x){return x.vid==vid});
+ if(c){if(c.qty<v.stock)c.qty++}else S.cart.push({vid:vid,name:p.name,label:v.label,price:v.price,icon:p.icon,image:v.image||(p.images||[])[0]||'',qty:1});S.msg='Added to cart';draw()}
+async function cart(){
+ if(!S.cart.length)return '<h2>Your Cart</h2><div class="mut">Cart is empty.</div>';
+ var t=0,h='<h2>Your Cart</h2><div class="card tw"><table>';
+ S.cart.forEach(function(c,i){t+=c.price*c.qty;h+='<tr><td>'+(c.image?'<img class="th" src="'+esc(c.image)+'" alt=""> ':esc(c.icon)+' ')+esc(c.name)+(c.label!='Default'?' <span class="mut">('+esc(c.label)+')</span>':'')+'</td><td>'+inr(c.price)+' × '+c.qty+'</td><td><button class="g" onclick="S.cart.splice('+i+',1);draw()">Remove</button></td></tr>'});
+ return h+'</table><p class="price">Total: '+inr(t)+'</p><button onclick="checkout()">Place order</button></div>';
+}
+function checkout(){
+ if(!S.me||S.me.role!='customer'){S.msg='Please login as a customer to order.';S.v='auth';S.role='customer';return draw()}
+ act(async function(){var r=await api('/api/orders',{m:'POST',b:{items:S.cart.map(function(c){return{variant_id:c.vid,qty:c.qty}})}});S.cart=[];S.v='dash';S.msg='Order #'+r.order_id+' placed. Total '+inr(r.total);await loadProds()});
+}
+async function auth(){
+ var up=S.mode=='signup';
+ return '<div class="card" style="max-width:420px;margin:auto"><div class="tabs"><button class="'+(up?'g':'')+'" onclick="S.mode=\'login\';draw()">Login</button><button class="'+(up?'':'g')+'" onclick="S.mode=\'signup\';draw()">Sign up</button></div>'+
+ '<label>Account type</label><select onchange="S.role=this.value"><option value="customer"'+(S.role=='customer'?' selected':'')+'>Customer</option><option value="vendor"'+(S.role=='vendor'?' selected':'')+'>Vendor</option><option value="admin"'+(S.role=='admin'?' selected':'')+'>Admin</option></select>'+
+ (up?'<label>Name / Shop name</label><input id="n">':'')+'<label>Email</label><input id="e"><label>Password (8+ characters)</label><input id="p" type="password"><br><br><button onclick="'+(up?'signup()':'login()')+'">'+(up?'Create account':'Login')+'</button></div>';
+}
+function login(){act(async function(){var d=await api('/api/auth/login',{m:'POST',b:{role:S.role,email:val('e'),password:val('p')}});S.tok=d.token;S.me=d.user;ls('bc_t',d.token);ls('bc_u',JSON.stringify(d.user));S.v='dash';S.msg=''})}
+function signup(){act(async function(){var d=await api('/api/auth/register',{m:'POST',b:{role:S.role,name:val('n'),email:val('e'),password:val('p')}});S.mode='login';S.msg=d.message+'. Please login.'})}
+async function dash(){if(!S.me)return auth();return await ({customer:custD,vendor:venD,admin:admD}[S.me.role])()}
+async function custD(){
+ var o=await api('/api/orders/me'),h='<h2>My Orders</h2><div class="card tw"><table><tr><th>#</th><th>Date</th><th>Total</th></tr>';
+ o.forEach(function(x){h+='<tr><td>'+x.id+'</td><td>'+esc(x.created_at)+'</td><td>'+inr(x.total)+'</td></tr>'});
+ return h+'</table></div>';
+}
+// ---- vendor / admin: new product form ----
+async function venD(){
+ var adm=S.me.role=='admin',mineErr='',r=await Promise.all([api('/api/my/products?limit=20').catch(function(e){mineErr=e.message;return[]}),adm?Promise.resolve([]):api('/api/vendor/orders').catch(function(e){mineErr=mineErr||e.message;return[]}),api('/api/health').catch(function(){return null})]),mine=S.mine=r[0],os=r[1],probs=(r[2]&&r[2].problems)||[];
+ var h='<h2>'+(adm?'Admin store listings':'Vendor Dashboard')+'</h2>';
+ if(probs.length||mineErr)h+='<div class="warn"><b>⚠ Setup needed before variants and images work properly</b>'+probs.map(function(p){return'<div>• '+esc(p.what)+' — '+esc(p.fix)+'</div>'}).join('')+(mineErr?'<div>• '+esc(mineErr)+'</div>':'')+'<div class="mut" style="margin-top:6px">Image storage: '+esc((r[2]&&r[2].image_storage)||'unknown')+'</div></div>';
+ if(!adm)h+='<div class="stats"><div class="card stat"><b>'+os.length+'</b>Recent order lines</div><div class="card stat"><b>'+inr(os.reduce(function(s,o){return s+o.qty*o.price},0))+'</b>Recent sales</div></div>';
+ h+='<div class="card"><h3>➕ New product</h3><div class="row"><div><label>Product name</label><input id="pn"></div><div><label>Category</label><select id="pc" onchange="catOpts()">'+S.cats.map(function(c){return'<option>'+esc(c.name)+'</option>'}).join('')+'</select></div></div>'+
+ '<div class="row"><div><label>Icon (emoji, shown if no image)</label><input id="pi" value="📦"></div><div><label>Description (optional)</label><input id="pdsc"></div></div>'+
+ '<label>Product images (up to 12; the first one is the main image)</label><label class="btn g" style="display:inline-block;cursor:pointer">📷 Add images<input type="file" accept="image/*" multiple style="display:none" onchange="pickImgs(this)"></label> <span id="imst" class="mut"></span><div id="ig" class="thumbs" style="margin-top:8px"></div>'+
+ '<label>Variant options (up to 3). Example: Color → Red, Blue · Size → S, M, L. Leave empty for a product without variants.</label>';
+ for(var i=0;i<3;i++)h+='<div class="row" style="margin-bottom:6px"><input id="on'+i+'" onchange="autoGen()" placeholder="Option '+(i+1)+' name (e.g. Color)"><input id="ov'+i+'" onchange="autoGen()" placeholder="Values, comma separated (Red, Blue)"></div>';
+ h+='<div class="row"><div><label>Default cost (whole ₹)</label><input id="pp" type="number" min="1" onchange="autoGen()"></div><div><label>Default stock</label><input id="ps" type="number" min="0" value="10" onchange="autoGen()"></div></div><label>Default margin: <span id="mv">20</span>% (allowed 10–50%)</label><input id="pm" type="range" min="10" max="50" value="20" oninput="pv()" onchange="autoGen()"><div class="mut" style="margin-top:6px">Variants appear below automatically when you fill the option values. Only options that have values are used.</div><br><button class="g" onclick="genV()">🔄 Rebuild variants</button><div id="vt" style="margin-top:12px"></div><br><button onclick="addP()">'+(adm?'Add to store':'Submit for approval')+'</button></div><br>'+catUI()+'<br>'+bulkUI()+'<br>';
+ h+='<h3>My products (latest 20)</h3>';
+ mine.forEach(function(p){h+=pcard(p)});
+ return h;
+}
+function pv(){document.getElementById('mv').textContent=document.getElementById('pm').value}
+function catOpts(){var c=S.cats.find(function(x){return x.name==document.getElementById('pc').value}),o=(c&&c.option_names)||[];for(var i=0;i<3;i++)document.getElementById('on'+i).value=o[i]||''}
+function pickImgs(inp){var room=12-S.imgs.length,st=document.getElementById('imst');if(room<=0){st.textContent='Maximum 12 images.';return}
+ st.textContent='Uploading…';upMany(inp.files,room).then(function(u){S.imgs=S.imgs.concat(u);inp.value='';st.textContent=u.length+' image(s) added.';ig()}).catch(function(e){st.textContent=e.message})}
+function ig(){var el=document.getElementById('ig');if(!el)return;
+ el.innerHTML=S.imgs.map(function(u,i){return'<span class="tw1"><img class="th" src="'+esc(u)+'" alt=""><button class="g x" onclick="rmImg('+i+')">✕</button><span class="mut">'+(i+1)+'</span></span>'}).join('')+(S.imgs.length?'<span class="mut"> '+S.imgs.length+'/12</span>':'');
+ vt()}
+function rmImg(i){var u=S.imgs.splice(i,1)[0];S.rows.forEach(function(r){if(r.image===u)r.image=''});ig()}
+function genV0(){
+ var ax=[];for(var i=0;i<3;i++){var n=val('on'+i),v=val('ov'+i).split(',').map(function(x){return x.trim()}).filter(function(x,j,a){return x&&a.indexOf(x)==j});if(n&&v.length)ax.push({n:n,v:v})}
+ var c=+val('pp')||0,m=+val('pm'),s=+val('ps')||0,rows=[{options:{}}];
+ ax.forEach(function(a){var nr=[];rows.forEach(function(r){a.v.forEach(function(x){var o=Object.assign({},r.options);o[a.n]=x;nr.push({options:o})})});rows=nr});
+ if(rows.length>100){S.rows=[];return vt('Too many combinations ('+rows.length+'). Maximum is 100 per product.')}
+ S.names=ax.map(function(a){return a.n});
+ S.rows=rows.map(function(r){return{options:r.options,label:S.names.map(function(n){return r.options[n]}).join(' / ')||'Default',cost:c,margin:m,stock:s,sku:'',barcode:'',image:''}});
+ vt();
+}
+function vt(msg){
+ var el=document.getElementById('vt');if(!el)return;
+ var h=msg?'<div class="msg">'+esc(msg)+'</div>':'';
+ if(S.rows.length){h+='<div class="tw"><table><tr><th>Variant</th><th>SKU</th><th>Barcode</th><th>Image</th><th>Cost ₹</th><th>Margin %</th><th>Stock</th><th>Price</th></tr>';
+  S.rows.forEach(function(r,i){var idx=S.imgs.indexOf(r.image);
+   h+='<tr><td>'+esc(r.label)+'</td><td><input value="'+esc(r.sku)+'" oninput="ur('+i+',\'sku\',this.value)" style="width:110px"></td><td><input value="'+esc(r.barcode)+'" oninput="ur('+i+',\'barcode\',this.value)" style="width:120px"></td><td><select onchange="ur('+i+',\'image\',this.value)" style="width:100px"><option value="">None</option>'+S.imgs.map(function(u,j){return'<option value="'+j+'"'+(j==idx?' selected':'')+'>Image '+(j+1)+'</option>'}).join('')+'</select></td><td><input type="number" min="1" value="'+(r.cost||'')+'" oninput="ur('+i+',\'cost\',this.value)" style="width:90px"></td><td><input type="number" min="10" max="50" value="'+r.margin+'" oninput="ur('+i+',\'margin\',this.value)" style="width:70px"></td><td><input type="number" min="0" value="'+r.stock+'" oninput="ur('+i+',\'stock\',this.value)" style="width:80px"></td><td id="pr'+i+'">'+(r.cost>0?inr(Math.round(r.cost*(1+r.margin/100))):'—')+'</td></tr>'});
+  h+='</table></div><div class="mut">'+S.rows.length+' variant(s). Edit SKU, barcode, image, cost, margin and stock for each row if they differ.</div>'}
+ el.innerHTML=h;
+}
+function ur0(i,k,v){var r=S.rows[i];if(k=='image')r.image=v===''?'':S.imgs[+v];else if(k=='sku'||k=='barcode')r[k]=v.trim();else r[k]=+v;
+ var c=document.getElementById('pr'+i);if(c)c.textContent=r.cost>0?inr(Math.round(r.cost*(1+r.margin/100))):'—'}
+function addP(){
+ if(!S.rows.length)return vt('Click "Generate variants" first (leave options empty for a single-version product).');
+ api('/api/products',{m:'POST',b:{name:val('pn'),category:val('pc'),icon:val('pi'),description:val('pdsc'),images:S.imgs,option_names:S.names,variants:S.rows.map(function(r){return{options:r.options,cost:r.cost,margin:r.margin,stock:r.stock,sku:r.sku,barcode:r.barcode,image:r.image}})}})
+  .then(function(){S.rows=[];S.names=[];S.imgs=[];S.msg=S.me.role=='admin'?'Product added to the store.':'Listing submitted. Admin will review it.';return loadProds()}).then(draw)
+  .catch(function(e){vt(e.message)});
+}
+function genV(){genV0();S.dirty=false;var ig=[];for(var i=0;i<3;i++){if(val('on'+i)&&!val('ov'+i))ig.push(val('on'+i))}
+ if(ig.length&&S.rows.length)vt('Note: option(s) '+ig.join(', ')+' have no values, so they are ignored. Add values (for example Red, Blue) to create variants.')}
+function autoGen(){if(!S.dirty||!S.rows.length)genV();else vt('Inputs changed. Click "Rebuild variants" to apply them (this resets the rows you edited).')}
+function ur(i,k,v){S.dirty=true;ur0(i,k,v)}
+// ---- vendor / admin: manage existing products (images, variants, SKU, barcode, add / delete variant) ----
+function pcard(p){
+ var im=p.images||[],on=p.option_names||[];
+ var h='<div class="card tw" style="margin-bottom:12px"><b>'+esc(p.icon)+' '+esc(p.name)+'</b> <span class="mut">· '+esc(p.category)+'</span> <span class="tag '+p.status+'">'+p.status+'</span>';
+ h+='<div class="thumbs" style="margin:8px 0">'+im.map(function(u,i){return'<span class="tw1"><img class="th" src="'+esc(u)+'" alt=""><button class="g x" onclick="delImg('+p.id+','+i+')">✕</button><span class="mut">'+(i+1)+'</span></span>'}).join('')+
+  (im.length<12?'<label class="btn g" style="cursor:pointer">📷 + Images<input type="file" accept="image/*" multiple style="display:none" onchange="addImgs('+p.id+',this)"></label>':'')+'<span class="mut">'+im.length+'/12</span></div>';
+ h+='<table><tr><th>Variant</th><th>SKU</th><th>Barcode</th><th>Image</th><th>Cost ₹</th><th>Margin %</th><th>Price</th><th>Stock</th><th></th></tr>';
+ (p.variants||[]).forEach(function(v){var idx=im.indexOf(v.image);
+  h+='<tr><td>'+esc(v.label)+'</td><td><input id="k'+v.id+'" value="'+esc(v.sku)+'" style="width:110px"></td><td><input id="b'+v.id+'" value="'+esc(v.barcode)+'" style="width:120px"></td><td><select id="vi'+v.id+'" style="width:100px"><option value="">None</option>'+(v.image&&idx<0?'<option value="keep" selected>Custom link</option>':'')+im.map(function(u,j){return'<option value="'+j+'"'+(j==idx?' selected':'')+'>Image '+(j+1)+'</option>'}).join('')+'</select></td><td><input id="c'+v.id+'" type="number" value="'+v.cost+'" style="width:90px"></td><td><input id="m'+v.id+'" type="number" min="10" max="50" value="'+v.margin+'" style="width:70px"></td><td>'+inr(v.price)+'</td><td><input id="s'+v.id+'" type="number" min="0" value="'+v.stock+'" style="width:80px"></td><td><button class="g" onclick="saveV('+v.id+','+p.id+')">Save</button> <button class="g" onclick="delV('+v.id+')">Delete</button></td></tr>'});
+ h+='</table>';
+ if(on.length){h+='<div class="row" style="margin-top:8px;align-items:flex-end">'+on.map(function(n,i){return'<div><label>'+esc(n)+'</label><input id="an'+p.id+'_'+i+'" style="min-width:90px"></div>'}).join('')+'<div><label>Cost ₹</label><input id="ac'+p.id+'" type="number" min="1"></div><div><label>Margin %</label><input id="am'+p.id+'" type="number" min="10" max="50" value="20"></div><div><label>Stock</label><input id="as'+p.id+'" type="number" min="0" value="10"></div><div><label>SKU</label><input id="ak'+p.id+'"></div><div><label>Barcode</label><input id="ab'+p.id+'"></div><button style="flex:0 0 auto" onclick="addVar('+p.id+')">➕ Add variant</button></div>'}
+ else h+='<div class="mut" style="margin-top:6px">This product has no variant options, so extra variants cannot be added.</div>';
+ return h+'</div>';
+}
+function findP(id){return S.mine.find(function(x){return x.id==id})}
+function addImgs(pid,inp){var p=findP(pid),room=12-(p.images||[]).length;if(room<=0){S.msg='Maximum 12 images.';return draw()}
+ act(async function(){var u=await upMany(inp.files,room);await api('/api/products/'+pid,{m:'PATCH',b:{images:(p.images||[]).concat(u)}});S.msg=u.length+' image(s) added.'})}
+function delImg(pid,i){var p=findP(pid),a=(p.images||[]).slice();a.splice(i,1);act(async function(){await api('/api/products/'+pid,{m:'PATCH',b:{images:a}});S.msg='Image removed.'})}
+function saveV(id,pid){var p=findP(pid),sv=val('vi'+id),b={cost:+val('c'+id),margin:+val('m'+id),stock:+val('s'+id),sku:val('k'+id),barcode:val('b'+id)};
+ if(sv!=='keep')b.image=sv===''?'':p.images[+sv];
+ act(async function(){await api('/api/variants/'+id,{m:'PATCH',b:b});S.msg='Variant updated.'})}
+function delV(id){if(!confirm('Delete this variant?'))return;act(async function(){await api('/api/variants/'+id,{m:'DELETE'});S.msg='Variant deleted.'})}
+function addVar(pid){var p=findP(pid),o={};(p.option_names||[]).forEach(function(n,i){o[n]=val('an'+pid+'_'+i)});
+ act(async function(){await api('/api/products/'+pid+'/variants',{m:'POST',b:{options:o,cost:+val('ac'+pid),margin:+val('am'+pid),stock:+val('as'+pid),sku:val('ak'+pid),barcode:val('ab'+pid)}});S.msg='Variant added.'})}
+// ---- categories ----
+function catUI(){
+ var adm=S.me.role=='admin',h='<div class="card"><h3>🗂 Categories</h3><div class="row"><input id="cn" placeholder="New category name"><input id="cop" placeholder="Variant options, comma separated (e.g. Size, Color)"><button style="flex:0 0 auto" onclick="addCat()">Add category</button></div><br>';
+ S.cats.forEach(function(c){h+='<div style="margin:4px 0"><span class="tag approved">'+esc(c.name)+'</span> <span class="mut">'+(c.option_names&&c.option_names.length?esc(c.option_names.join(', ')):'no variant options')+'</span>'+(adm?' <button class="g" style="padding:0 8px" onclick="editCat('+c.id+')">✎</button> <button class="g" style="padding:0 8px" onclick="delCat('+c.id+')">✕</button>':'')+'</div>'});
+ return h+'</div>';
+}
+function addCat(){act(async function(){await api('/api/categories',{m:'POST',b:{name:val('cn'),options:val('cop').split(',').map(function(x){return x.trim()}).filter(Boolean)}});await loadCats();S.msg='Category added.'})}
+function editCat(id){var c=S.cats.find(function(x){return x.id==id}),t=prompt('Variant options for '+c.name+' (comma separated):',(c.option_names||[]).join(', '));if(t===null)return;
+ act(async function(){await api('/api/categories/'+id,{m:'PATCH',b:{options:t.split(',').map(function(x){return x.trim()}).filter(Boolean)}});await loadCats();S.msg='Category updated.'})}
+function delCat(i){act(async function(){await api('/api/categories/'+i,{m:'DELETE'});await loadCats();S.msg='Category removed.'})}
+// ---- bulk listing (CSV) ----
+var CSV_HEAD='name,category,cost,margin,stock,icon,options,sku,barcode,description,image_urls,variant_image';
+function bulkUI(){
+ return '<div class="card"><h3>📦 Bulk listing (CSV)</h3><p class="mut">1) Download the template and fill it in Excel or Google Sheets. 2) Upload the saved .csv file (or paste the rows below) and press Import.<br>One line per variant. <b>options</b> looks like <b>Color=Red;Size=M</b>; lines with the same name and category become one product with many variants. <b>image_urls</b>: up to 12 https links separated by <b>|</b> (first line of the product). <b>variant_image</b>: one https link. Cost in whole rupees; margin 10–50. To upload photos from your phone or computer use the image buttons on a product instead.</p>'+
+ '<button class="g" onclick="dlTemplate()">⬇ Download CSV template</button> <button class="g" onclick="dlSample()">⬇ Download sample with 200 products</button><br><br><input type="file" accept=".csv,.txt" onchange="loadCsv(this)"><br><br><textarea id="bt" rows="7" style="width:100%;padding:9px;border:1px solid var(--br);border-radius:8px;background:var(--card);color:var(--tx);font-family:monospace" placeholder="'+CSV_HEAD+'"></textarea><br><br><button onclick="bulkRun()">Import products</button><div class="mut">'+esc(S.bulk).replace(/\n/g,'<br>')+'</div></div>';
+}
+function dl(name,text){var b=new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+function dlTemplate(){dl('bigcart-bulk-template.csv',CSV_HEAD+'\n'+
+ 'Cotton Shirt,Fashion,400,35,30,👕,Size=M;Color=Blue,SHIRT-M-BLU,8901234567890,"Soft cotton shirt, regular fit",,\n'+
+ 'Cotton Shirt,Fashion,400,35,25,👕,Size=L;Color=Blue,SHIRT-L-BLU,8901234567891,,,\n'+
+ 'Cotton Shirt,Fashion,420,35,20,👕,Size=M;Color=Red,SHIRT-M-RED,8901234567892,,,\n'+
+ 'Smart Watch,Electronics,2500,30,20,⌚,Color=Black;Storage=32GB,WATCH-BLK-32,,"Fitness watch with heart-rate sensor",,\n'+
+ 'Steel Bottle,Home,300,25,80,🧴,,BOTTLE-1,,"1 litre steel bottle",,\n')}
+function dlSample(){var n=['Cotton Shirt','Smart Watch','Mixer Grinder','Face Cream'],c=['Fashion','Electronics','Home','Beauty'],ic=['👕','⌚','🍹','🧴'],o=[CSV_HEAD];
+ for(var i=0;i<200;i++){var k=i%4;['S','M','L'].forEach(function(s,j){o.push(n[k]+' '+(i+1)+','+c[k]+','+(300+i*5+j*20)+','+(10+i%41)+','+(5+i%30)+','+ic[k]+',Size='+s+','+n[k].slice(0,3).toUpperCase()+'-'+(i+1)+'-'+s+',,,,')})}
+ dl('bigcart-sample-200-products.csv',o.join('\n'))}
+function loadCsv(i){var f=i.files[0];if(!f)return;var r=new FileReader();r.onload=function(){document.getElementById('bt').value=r.result};r.readAsText(f)}
+function csvRows(t){var rows=[],r=[],f='',q=false,i=0;t=t.replace(/^\uFEFF/,'');
+ for(;i<t.length;i++){var ch=t[i];
+  if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch=='"')q=true;else if(ch==','){r.push(f);f=''}
+  else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';rows.push(r);r=[]}else f+=ch}
+ if(f!==''||r.length){r.push(f);rows.push(r)}
+ return rows.map(function(x,n){return{n:n+1,c:x.map(function(s){return s.trim()})}}).filter(function(x){return x.c.some(Boolean)})}
+function parseBulk(txt){var map={},list=[];
+ csvRows(txt).forEach(function(row,k){var c=row.c;if(k==0&&isNaN(+c[2]))return;
+  var o={},names=[];(c[6]||'').split(';').forEach(function(kv){var j=kv.indexOf('=');if(j>0){var a=kv.slice(0,j).trim(),b=kv.slice(j+1).trim();if(a&&b){o[a]=b;names.push(a)}}});
+  var key=((c[0]||'')+'|'+(c[1]||'')).toLowerCase(),p=map[key];
+  if(!p){p=map[key]={name:c[0]||'',category:c[1]||'',icon:c[5]||'📦',description:c[9]||'',images:[],option_names:names,variants:[],lines:[]};list.push(p)}
+  if(!p.images.length&&c[10])p.images=c[10].split(/[|\s]+/).filter(Boolean);
+  p.variants.push({options:o,cost:+c[2],margin:+c[3],stock:+c[4],sku:c[7]||'',barcode:c[8]||'',image:c[11]||''});p.lines.push(row.n)});
+ return list}
+function bulkRun(){
+ var list=parseBulk(document.getElementById('bt').value);
+ if(!list.length){S.msg='Paste or upload CSV rows first.';return draw()}
+ act(async function(){var ok=0,nv=0,bad=[],i=0;
+  while(i<list.length){var b=[],cnt=0;while(i<list.length&&(!b.length||cnt+list[i].variants.length<=1000)){cnt+=list[i].variants.length;b.push(list[i]);i++}
+   var d=await api('/api/products/bulk',{m:'POST',b:{products:b.map(function(p){return{name:p.name,category:p.category,icon:p.icon,description:p.description,images:p.images,option_names:p.option_names,variants:p.variants}})}});
+   ok+=d.imported;nv+=d.variants;d.errors.forEach(function(e){bad.push('Row '+b[e.row-1].lines[0]+' ('+e.name+'): '+e.error)})}
+  S.msg=ok+' products ('+nv+' variants) imported, '+(list.length-ok)+' rejected.';S.bulk=bad.slice(0,20).join('\n');await loadCats();await loadProds()});
+}
+// ---- admin ----
+async function admD(){
+ var r=await Promise.all([api('/api/admin/stats'),api('/api/admin/vendors'),api('/api/admin/products?limit=100&status='+S.pf)]),st=r[0];
+ var h='<h2>Admin Panel</h2><div class="stats"><div class="card stat"><b>'+st.vendors+'</b>Vendors</div><div class="card stat"><b>'+st.customers+'</b>Customers</div><div class="card stat"><b>'+st.products+'</b>Products</div><div class="card stat"><b>'+inr(st.sales)+'</b>Total sales</div><div class="card stat"><b>'+inr(st.commission_earned)+'</b>Commission ('+st.commission_percent+'%)</div></div>';
+ h+='<div class="card tw"><h3>Vendors</h3><table><tr><th>Shop</th><th>Email</th><th>Status</th><th></th></tr>';
+ r[1].forEach(function(u){h+='<tr><td>'+esc(u.name)+'</td><td>'+esc(u.email)+'</td><td><span class="tag '+(u.approved?'approved':'pending')+'">'+(u.approved?'approved':'pending')+'</span></td><td><button class="g" onclick="tv('+u.id+','+(u.approved?0:1)+')">'+(u.approved?'Suspend':'Approve')+'</button></td></tr>'});
+ h+='</table></div><br><div class="card tw"><h3>Product listings</h3><div class="row"><select onchange="S.pf=this.value;draw()">'+['pending','approved','rejected',''].map(function(s){return'<option value="'+s+'"'+(S.pf==s?' selected':'')+'>'+(s||'all')+'</option>'}).join('')+'</select><button onclick="apAll()">✔ Approve all pending</button></div><br><table><tr><th>Product</th><th>Vendor</th><th>Variants</th><th>Price</th><th>Margin</th><th>Stock</th><th>Status</th><th></th></tr>';
+ r[2].forEach(function(p){h+='<tr><td>'+(p.image?'<img class="th" src="'+esc(p.image)+'" alt=""> ':esc(p.icon)+' ')+esc(p.name)+'</td><td>'+esc(p.vendor)+'</td><td>'+p.nv+'</td><td>'+inr(p.price)+(p.price_max>p.price?' – '+inr(p.price_max):'')+'</td><td>'+p.margin_min+(p.margin_max>p.margin_min?'–'+p.margin_max:'')+'%</td><td>'+p.stock+'</td><td><span class="tag '+p.status+'">'+p.status+'</span></td><td><button onclick="ps_('+p.id+',\'approved\')">Approve</button> <button class="g" onclick="ps_('+p.id+',\'rejected\')">Reject</button></td></tr>'});
+ h+='</table></div><br><div class="card"><label>Platform commission (%)</label><input type="number" min="0" max="30" value="'+st.commission_percent+'" onchange="setComm(this.value)"></div><br>';
+ return h+await venD();
+}
+function tv(id,a){act(function(){return api('/api/admin/vendors/'+id,{m:'PATCH',b:{approved:!!a}})})}
+function ps_(id,s){act(function(){return api('/api/admin/products/'+id,{m:'PATCH',b:{status:s}})})}
+function apAll(){act(async function(){var d=await api('/api/admin/products/approve-all',{m:'POST'});S.msg=d.approved+' listings approved.';await loadProds()})}
+function setComm(v){act(async function(){await api('/api/admin/commission',{m:'PUT',b:{percent:+v}});S.msg='Commission updated.'})}
+(async function(){S.tok=ls('bc_t')||'';try{S.me=JSON.parse(ls('bc_u'))}catch(e){}if(!S.tok)S.me=null;
+ try{await Promise.all([loadCats(),loadProds()])}catch(e){S.msg=e.message}draw()})();
+</script>
+</body>
+</html>
