@@ -41,6 +41,9 @@ input,select{width:100%;padding:9px 11px;border:1px solid var(--br);border-radiu
 td .th{cursor:default}
 .chip.na{opacity:.45;text-decoration:line-through}
 .warn{background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+footer.site{background:var(--pri2);color:#cbd5e1;padding:22px 16px;margin-top:30px;font-size:14px;line-height:1.7}
+footer.site .in{max-width:1100px;margin:0 auto}footer.site a{color:#fff;margin:0 14px 4px 0;display:inline-block}footer.site b{color:#fff}
+.ph{background:#fde68a;color:#78350f;padding:0 4px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -50,6 +53,15 @@ td .th{cursor:default}
 <span id="nav"></span>
 </header>
 <main id="app"></main>
+<footer class="site"><div class="in">
+<div><b>Policies</b><br>
+<a href="/terms.html">Terms and Conditions</a><a href="/privacy.html">Privacy Policy</a><a href="/returns-refunds.html">Returns, Refunds and Replacement</a><a href="/cancellation.html">Cancellation Policy</a><a href="/anti-phishing.html">Anti-Phishing Alert</a><a href="/intellectual-property.html">Intellectual Property Policy</a><a href="/responsible-disclosure.html">Responsible Disclosure</a><a href="/hall-of-fame.html">Hall of Fame</a><a href="/whistleblower.html">Whistle-blower Policy</a><a href="/third-party-terms.html">Third Party Terms</a><a href="/influencer-terms.html">Influencer Marketing Terms</a></div>
+<div style="margin-top:10px"><b>Grievance Officer</b>: <span data-c="grievanceName"></span>, <span data-c="grievanceDesignation"></span> &middot; <a data-mail="grievanceEmail"></a> &middot; <span data-c="grievancePhone"></span> &middot; We acknowledge complaints within 48 hours and aim to resolve them within one month.</div>
+<div style="margin-top:6px"><b>Customer support</b>: <a data-mail="supportEmail"></a> &middot; <span data-c="supportPhone"></span> (<span data-c="supportHours"></span>)</div>
+<div style="margin-top:6px"><span data-c="company"></span> &middot; <span data-c="address"></span> &middot; GSTIN: <span data-c="gstin"></span></div>
+<div style="margin-top:6px">&copy; BIG CART INDIA. All rights reserved.</div>
+</div></footer>
+<script src="/site-config.js"></script><script src="/policy.js"></script>
 <script>
 var API='';
 var S={v:'shop',cat:'',q:'',pg:1,more:false,cats:[],prods:[],cart:[],me:null,tok:'',msg:'',mode:'login',role:'customer',pf:'pending',bulk:'',pd:null,sel:{},gi:null,names:[],rows:[],imgs:[],mine:[]};
