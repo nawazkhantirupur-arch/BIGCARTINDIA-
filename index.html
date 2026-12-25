@@ -63,7 +63,7 @@ body{min-height:100vh;display:flex;flex-direction:column}main{flex:1;width:100%}
 <script src="/site-config.js"></script><script src="/policy.js"></script>
 <script>
 var API='';
-var S={v:'shop',cat:'',q:'',pg:1,more:false,cats:[],prods:[],cart:[],me:null,tok:'',msg:'',mode:'login',role:'customer',pf:'pending',bulk:'',pd:null,sel:{},gi:null,names:[],rows:[],imgs:[],mine:[]};
+var S={v:'shop',cat:'',q:'',pg:1,more:false,cats:[],prods:[],cart:[],me:null,tok:'',msg:'',mode:'login',role:'customer',pf:'pending',bulk:'',pd:null,sel:{},gi:null,names:[],rows:[],imgs:[],mine:[],f:{n:'',e:'',ph:''},ep:false};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inr(n){return '₹'+Number(n).toLocaleString('en-IN')}
@@ -122,7 +122,7 @@ async function pdv(){
  var p=S.pd,v=vmatch(),imgs=p.images||[],main=(S.gi==null&&v&&v.image)?v.image:imgs[S.gi||0];
  var h='<button class="g" onclick="go(\'shop\')">← Back to products</button><div class="card" style="margin-top:12px"><div class="gal"><div class="mainimg">'+pic(main,p.icon)+'</div>';
  if(imgs.length>1){h+='<div class="thumbs">'+imgs.map(function(u,i){return'<img class="th '+(main==u?'on':'')+'" src="'+esc(u)+'" onclick="setGi('+i+')" alt="">'}).join('')+'</div>'}
- h+='</div><h2 style="margin:10px 0 4px">'+esc(p.name)+'</h2><div class="mut">by '+esc(p.vendor)+' · '+esc(p.category)+'</div><p>'+esc(p.description)+'</p>';
+ h+='</div><h2 style="margin:10px 0 4px">'+esc(p.name)+'</h2><div class="mut">by '+esc(p.vendor)+' · '+esc(p.category)+'</div><p>'+esc(p.description)+'</p>'+sellerInfo(p);
  p.option_names.forEach(function(n){var vals=[];p.variants.forEach(function(x){if(vals.indexOf(x.options[n])<0)vals.push(x.options[n])});
   h+='<label>'+esc(n)+': <b>'+esc(S.sel[n])+'</b></label><div class="chips">'+vals.map(function(x){return'<button class="chip '+(S.sel[n]===x?'on':(avail(n,x)?'':'na'))+'" data-n="'+esc(n)+'" data-v="'+esc(x)+'" onclick="selOpt(this)">'+esc(x)+'</button>'}).join('')+'</div>'});
  h+=v?'<div class="price">'+inr(v.price)+'</div><div class="mut">'+(v.stock>0?v.stock+' in stock':'Out of stock')+(v.sku?' · SKU '+esc(v.sku):'')+'</div><br><button '+(v.stock>0?'':'disabled')+' onclick="addV('+v.id+')">Add to cart</button>':'<div class="mut">This combination is not available.</div>';
@@ -143,12 +143,17 @@ function checkout(){
 async function auth(){
  var up=S.mode=='signup';
  return '<div class="card" style="max-width:420px;margin:auto"><div class="tabs"><button class="'+(up?'g':'')+'" onclick="S.mode=\'login\';draw()">Login</button><button class="'+(up?'':'g')+'" onclick="S.mode=\'signup\';draw()">Sign up</button></div>'+
- '<label>Account type</label><select onchange="S.role=this.value"><option value="customer"'+(S.role=='customer'?' selected':'')+'>Customer</option><option value="vendor"'+(S.role=='vendor'?' selected':'')+'>Vendor</option><option value="admin"'+(S.role=='admin'?' selected':'')+'>Admin</option></select>'+
- (up?'<label>Name / Shop name</label><input id="n">':'')+'<label>Email</label><input id="e"><label>Password (8+ characters)</label><input id="p" type="password"><br><br><button onclick="'+(up?'signup()':'login()')+'">'+(up?'Create account':'Login')+'</button></div>';
+ '<label>Account type</label><select onchange="chRole(this.value)"><option value="customer"'+(S.role=='customer'?' selected':'')+'>Customer</option><option value="vendor"'+(S.role=='vendor'?' selected':'')+'>Vendor</option><option value="admin"'+(S.role=='admin'?' selected':'')+'>Admin</option></select>'+
+ (up?'<label>'+(S.role=='vendor'?'Shop name':'Full name')+'</label><input id="n" value="'+esc(S.f.n)+'" autocomplete="name">':'')+'<label>Email</label><input id="e" type="email" value="'+esc(S.f.e)+'" autocomplete="email">'+(up?'<label>Mobile number (10 digits, required)</label><div class="row" style="flex-wrap:nowrap;align-items:center;gap:6px"><span style="flex:0 0 auto;min-width:0">+91</span><input id="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="9876543210" value="'+esc(S.f.ph)+'" autocomplete="tel-national"></div>':'')+'<label>Password (8+ characters)</label><input id="p" type="password" autocomplete="'+(up?'new-password':'current-password')+'"><br><br><button onclick="'+(up?'signup()':'login()')+'">'+(up?'Create account':'Login')+'</button></div>';
 }
-function login(){act(async function(){var d=await api('/api/auth/login',{m:'POST',b:{role:S.role,email:val('e'),password:val('p')}});S.tok=d.token;S.me=d.user;ls('bc_t',d.token);ls('bc_u',JSON.stringify(d.user));S.v='dash';S.msg=''})}
-function signup(){act(async function(){var d=await api('/api/auth/register',{m:'POST',b:{role:S.role,name:val('n'),email:val('e'),password:val('p')}});S.mode='login';S.msg=d.message+'. Please login.'})}
-async function dash(){if(!S.me)return auth();return await ({customer:custD,vendor:venD,admin:admD}[S.me.role])()}
+function fv(i,k){var e=document.getElementById(i);return e?e.value.trim():S.f[k]}
+function saveF(){S.f={n:fv('n','n'),e:fv('e','e'),ph:fv('ph','ph')}}
+function chRole(v){S.role=v;saveF();draw()}
+function login(){saveF();act(async function(){var d=await api('/api/auth/login',{m:'POST',b:{role:S.role,email:val('e'),password:val('p')}});S.tok=d.token;S.me=d.user;ls('bc_t',d.token);ls('bc_u',JSON.stringify(d.user));S.v='dash';S.msg='';S.f={n:'',e:'',ph:''}})}
+function signup(){saveF();var ph=S.f.ph.replace(/[\s\-()]/g,'').replace(/^(\+91|91|0)(?=\d{10}$)/,'');
+ if(!/^[6-9]\d{9}$/.test(ph)){S.msg='Enter a valid 10-digit Indian mobile number (it starts with 6, 7, 8 or 9).';return draw()}
+ act(async function(){var d=await api('/api/auth/register',{m:'POST',b:{role:S.role,name:val('n'),email:val('e'),phone:ph,password:val('p')}});S.f={n:'',e:S.f.e,ph:''};S.mode='login';S.msg=d.message+'. Please login.'})}
+async function dash(){if(!S.me)return auth();return await ({customer:custD,vendor:venHome,admin:admD}[S.me.role])()}
 async function custD(){
  var o=await api('/api/orders/me'),h='<h2>My Orders</h2><div class="card tw"><table><tr><th>#</th><th>Date</th><th>Total</th></tr>';
  o.forEach(function(x){h+='<tr><td>'+x.id+'</td><td>'+esc(x.created_at)+'</td><td>'+inr(x.total)+'</td></tr>'});
@@ -287,8 +292,8 @@ function bulkRun(){
 async function admD(){
  var r=await Promise.all([api('/api/admin/stats'),api('/api/admin/vendors'),api('/api/admin/products?limit=100&status='+S.pf)]),st=r[0];
  var h='<h2>Admin Panel</h2><div class="stats"><div class="card stat"><b>'+st.vendors+'</b>Vendors</div><div class="card stat"><b>'+st.customers+'</b>Customers</div><div class="card stat"><b>'+st.products+'</b>Products</div><div class="card stat"><b>'+inr(st.sales)+'</b>Total sales</div><div class="card stat"><b>'+inr(st.commission_earned)+'</b>Commission ('+st.commission_percent+'%)</div></div>';
- h+='<div class="card tw"><h3>Vendors</h3><table><tr><th>Shop</th><th>Email</th><th>Status</th><th></th></tr>';
- r[1].forEach(function(u){h+='<tr><td>'+esc(u.name)+'</td><td>'+esc(u.email)+'</td><td><span class="tag '+(u.approved?'approved':'pending')+'">'+(u.approved?'approved':'pending')+'</span></td><td><button class="g" onclick="tv('+u.id+','+(u.approved?0:1)+')">'+(u.approved?'Suspend':'Approve')+'</button></td></tr>'});
+ h+='<div class="card tw"><h3>Vendors</h3><table><tr><th>Shop / business</th><th>Email</th><th>Mobile</th><th>GSTIN</th><th>Address</th><th>Status</th><th></th></tr>';
+ r[1].forEach(function(u){h+='<tr><td>'+esc(u.name)+(u.business_name?'<br><span class="mut">'+esc(u.business_name)+'</span>':'')+'</td><td>'+esc(u.email)+'</td><td>'+esc(u.phone||'—')+'</td><td>'+esc(u.gstin||'—')+'</td><td style="white-space:normal;min-width:180px">'+esc(addrText(u)||'Profile pending')+'</td><td><span class="tag '+(u.approved?'approved':'pending')+'">'+(u.approved?'approved':'pending')+'</span></td><td><button class="g" onclick="tv('+u.id+','+(u.approved?0:1)+')">'+(u.approved?'Suspend':'Approve')+'</button></td></tr>'});
  h+='</table></div><br><div class="card tw"><h3>Product listings</h3><div class="row"><select onchange="S.pf=this.value;draw()">'+['pending','approved','rejected',''].map(function(s){return'<option value="'+s+'"'+(S.pf==s?' selected':'')+'>'+(s||'all')+'</option>'}).join('')+'</select><button onclick="apAll()">✔ Approve all pending</button></div><br><table><tr><th>Product</th><th>Vendor</th><th>Variants</th><th>Price</th><th>Margin</th><th>Stock</th><th>Status</th><th></th></tr>';
  r[2].forEach(function(p){h+='<tr><td>'+(p.image?'<img class="th" src="'+esc(p.image)+'" alt=""> ':esc(p.icon)+' ')+esc(p.name)+'</td><td>'+esc(p.vendor)+'</td><td>'+p.nv+'</td><td>'+inr(p.price)+(p.price_max>p.price?' – '+inr(p.price_max):'')+'</td><td>'+p.margin_min+(p.margin_max>p.margin_min?'–'+p.margin_max:'')+'%</td><td>'+p.stock+'</td><td><span class="tag '+p.status+'">'+p.status+'</span></td><td><button onclick="ps_('+p.id+',\'approved\')">Approve</button> <button class="g" onclick="ps_('+p.id+',\'rejected\')">Reject</button></td></tr>'});
  h+='</table></div><br><div class="card"><label>Platform commission (%)</label><input type="number" min="0" max="30" value="'+st.commission_percent+'" onchange="setComm(this.value)"></div><br>';
@@ -298,6 +303,41 @@ function tv(id,a){act(function(){return api('/api/admin/vendors/'+id,{m:'PATCH',
 function ps_(id,s){act(function(){return api('/api/admin/products/'+id,{m:'PATCH',b:{status:s}})})}
 function apAll(){act(async function(){var d=await api('/api/admin/products/approve-all',{m:'POST'});S.msg=d.approved+' listings approved.';await loadProds()})}
 function setComm(v){act(async function(){await api('/api/admin/commission',{m:'PUT',b:{percent:+v}});S.msg='Commission updated.'})}
+
+// ---- seller business profile (GSTIN and full address) ----
+var STATES=['Andaman and Nicobar Islands','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Lakshadweep','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'];
+function gstOk(g){if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g))return false;var cs='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',sum=0;
+ for(var i=0;i<14;i++){var p=cs.indexOf(g[i])*(i%2?2:1);sum+=Math.floor(p/36)+(p%36)}return cs[(36-(sum%36))%36]===g[14]}
+function normPh(v){var p=String(v||'').replace(/[\s\-()]/g,'').replace(/^(\+91|91|0)(?=\d{10}$)/,'');return /^[6-9]\d{9}$/.test(p)?p:''}
+function addrText(p){return [p.addr_line1,p.addr_line2,p.city,(p.state||'')+(p.pincode?' - '+p.pincode:'')].filter(function(x){return x&&String(x).trim()}).join(', ')}
+function sellerInfo(p){var s=p.seller;if(!s||!s.name)return '';
+ return '<details style="margin:8px 0"><summary>Seller information</summary><div class="mut" style="margin-top:6px">Sold by <b>'+esc(s.name)+'</b>'+(s.gstin?'<br>GSTIN: '+esc(s.gstin):'')+(s.address?'<br>Address: '+esc(s.address):'')+'</div></details>'}
+async function venHome(){
+ var p=await api('/api/me/profile');S.me.profile_done=!!p.profile_done;ls('bc_u',JSON.stringify(S.me));
+ if(!p.profile_done)return profileForm(p,true);
+ if(S.ep)return profileForm(p,false);
+ return '<div class="card" style="margin-bottom:14px"><b>🏢 '+esc(p.business_name)+'</b> <span class="tag approved">Profile complete</span><div class="mut">GSTIN '+esc(p.gstin)+' · '+esc(addrText(p))+' · Mobile '+esc(p.phone||'—')+'</div><button class="g" style="margin-top:6px" onclick="S.ep=true;draw()">Edit business profile</button></div>'+await venD();
+}
+function profileForm(p,first){
+ return (first?'<div class="warn"><b>Welcome! Your seller account is approved.</b><br>Before you can list products, please add your GST number and your full business address. Customers will see your business name, GSTIN and address as seller information.</div>':'')+
+ '<div class="card"><h3>🏢 Business profile</h3><label>Business name (as on your GST registration)</label><input id="bn" value="'+esc(p.business_name||p.name||(S.me&&S.me.name)||'')+'">'+
+ '<label>GSTIN (15 characters)</label><input id="gs" value="'+esc(p.gstin)+'" maxlength="17" style="text-transform:uppercase" placeholder="for example 33ABCDE1234F1Z5">'+
+ '<label>Address line 1 (door number, street)</label><input id="a1" value="'+esc(p.addr_line1)+'">'+
+ '<label>Address line 2 (area, landmark) - optional</label><input id="a2" value="'+esc(p.addr_line2)+'">'+
+ '<div class="row"><div><label>City</label><input id="ci" value="'+esc(p.city)+'"></div><div><label>State</label><input id="st" list="states" value="'+esc(p.state)+'"></div><div><label>PIN code</label><input id="pin" maxlength="6" inputmode="numeric" value="'+esc(p.pincode)+'"></div></div>'+
+ (p.phone?'<label>Mobile number</label><input value="'+esc(p.phone)+'" disabled>':'<label>Mobile number (10 digits, required)</label><input id="mo" type="tel" inputmode="numeric" maxlength="14" placeholder="9876543210">')+
+ '<datalist id="states">'+STATES.map(function(x){return'<option value="'+esc(x)+'">'}).join('')+'</datalist>'+
+ '<div id="pferr" style="margin-top:10px"></div><br><button onclick="saveProfile()">Save and continue</button>'+(first?'':' <button class="g" onclick="S.ep=false;draw()">Cancel</button>')+'</div>';
+}
+function saveProfile(){
+ var g=function(i){var e=document.getElementById(i);return e?e.value.trim():''},pe=document.getElementById('pferr'),hasMo=!!document.getElementById('mo');
+ var b={business_name:g('bn'),gstin:g('gs').toUpperCase().replace(/[\s-]/g,''),addr_line1:g('a1'),addr_line2:g('a2'),city:g('ci'),state:g('st'),pincode:g('pin')};
+ if(hasMo)b.phone=normPh(g('mo'));
+ var err=b.business_name.length<2?'Enter your business name.':!gstOk(b.gstin)?'Enter a valid 15-character GSTIN. Please check every character.':b.addr_line1.length<3?'Enter the address (door number and street).':(!b.city||!b.state)?'Enter city and state.':!/^[1-9]\d{5}$/.test(b.pincode)?'Enter a valid 6-digit PIN code.':(hasMo&&!b.phone)?'Enter a valid 10-digit mobile number.':'';
+ if(err){pe.innerHTML='<div class="msg">'+esc(err)+'</div>';return}
+ api('/api/me/profile',{m:'PUT',b:b}).then(function(){S.ep=false;S.me.profile_done=true;ls('bc_u',JSON.stringify(S.me));S.msg='Business profile saved. You can now list products.';return draw()})
+  .catch(function(e){pe.innerHTML='<div class="msg">'+esc(e.message)+'</div>'})
+}
 (async function(){S.tok=ls('bc_t')||'';try{S.me=JSON.parse(ls('bc_u'))}catch(e){}if(!S.tok)S.me=null;
  try{await Promise.all([loadCats(),loadProds()])}catch(e){S.msg=e.message}draw()})();
 </script>
