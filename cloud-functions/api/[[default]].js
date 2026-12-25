@@ -95,6 +95,37 @@ async function importProducts(db, u, list) {
   return { imported: n, variants: nv, rejected: bad.length, errors: bad.slice(0, 50) };
 }
 
+// Indian mobile number: 10 digits starting with 6-9 (a leading +91, 91 or 0 is accepted and removed)
+const cleanPhone = v => { const p = String(v || '').replace(/[\s\-()]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, ''); return /^[6-9]\d{9}$/.test(p) ? p : ''; };
+const isDup = e => !!e && (e.code === '23505' || /duplicate key|unique/i.test(String(e.message || '')));
+
+// GSTIN: 15 characters; the pattern and the check character are both verified
+const GST_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+function gstOk(g) {
+  if (!GST_RE.test(g)) return false;
+  const cs = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; let sum = 0;
+  for (let i = 0; i < 14; i++) { const p = cs.indexOf(g[i]) * (i % 2 ? 2 : 1); sum += Math.floor(p / 36) + (p % 36); }
+  return cs[(36 - (sum % 36)) % 36] === g[14];
+}
+function cleanProfile(b, needPhone) {
+  const s = (k, n) => String(b[k] || '').trim().slice(0, n);
+  const gstin = String(b.gstin || '').toUpperCase().replace(/[\s-]/g, '');
+  const a = { business_name: s('business_name', 120), gstin, addr_line1: s('addr_line1', 150), addr_line2: s('addr_line2', 150), city: s('city', 60), state: s('state', 60), pincode: s('pincode', 10) };
+  if (a.business_name.length < 2) return { e: 'Enter your business name' };
+  if (!gstOk(gstin)) return { e: 'Enter a valid 15-character GSTIN' };
+  if (a.addr_line1.length < 3) return { e: 'Enter the address (door number and street)' };
+  if (!a.city || !a.state) return { e: 'Enter city and state' };
+  if (!/^[1-9]\d{5}$/.test(a.pincode)) return { e: 'Enter a valid 6-digit PIN code' };
+  let phone = '';
+  if (needPhone) { phone = cleanPhone(b.phone); if (!phone) return { e: 'Enter a valid 10-digit Indian mobile number' }; }
+  return { a: { ...a, profile_done: true }, phone };
+}
+async function needProfile(db, u) {   // sellers must finish the business profile before they list anything
+  if (u.role !== 'vendor') return;
+  const r = ok(await db.from('users').select('profile_done').eq('id', u.id));
+  if (!r.length || !r[0].profile_done) throw new Err(403, 'Complete your business profile (business name, GSTIN and full address) before listing products.');
+}
+
 let seeded = false;   // the single admin comes from ADMIN_EMAIL / ADMIN_PASSWORD
 async function seed(db, env) {
   if (seeded || !env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) return;
@@ -133,6 +164,8 @@ async function health(db, env) {
   };
   const SQL = 'Run fix_variants_images.sql once in the PostgreSQL SQL editor.';
   await probe('database connection', () => db.from('users').select('id').eq('id', 0), 'Bind the PostgreSQL database to this project (prefix MY_PG) and redeploy.');
+  await probe('mobile number column', () => db.from('users').select('phone').eq('id', 0), 'Run add_mobile_and_vendor_profile.sql once in the PostgreSQL SQL editor.');
+  await probe('vendor profile columns', () => db.from('users').select('business_name,gstin,addr_line1,addr_line2,city,state,pincode,profile_done').eq('id', 0), 'Run add_mobile_and_vendor_profile.sql once in the PostgreSQL SQL editor.');
   await probe('variants table', () => db.from('variants').select('id,product_id,label,options,sku,cost,margin,price,stock').eq('id', 0), SQL);
   await probe('variant barcode and image columns', () => db.from('variants').select('barcode,image').eq('id', 0), SQL);
   await probe('product images column', () => db.from('products').select('images,description,option_names').eq('id', 0), SQL);
@@ -221,16 +254,23 @@ export async function onRequest({ request, env }) {
         const { role, name, email, password } = body;
         if (!['customer', 'vendor'].includes(role)) throw new Err(400, 'role must be customer or vendor');
         if (!name || !/^\S+@\S+$/.test(email || '') || String(password || '').length < 8) throw new Err(400, 'name, valid email and 8+ char password required');
-        const r = await db.from('users').insert({ role, name: String(name).trim(), email: email.toLowerCase(), pw: await hash(String(password)), approved: role === 'customer' });
-        if (r.error) throw new Err(409, 'Email already registered');
+        const phone = cleanPhone(body.phone);
+        if (!phone) throw new Err(400, 'Enter a valid 10-digit Indian mobile number (it starts with 6, 7, 8 or 9)');
+        const r = await db.from('users').insert({ role, name: String(name).trim(), email: email.toLowerCase(), phone, pw: await hash(String(password)), approved: role === 'customer' });
+        if (r.error) {
+          const msg = String(r.error.message || '') + ' ' + String(r.error.details || '');
+          if (isDup(r.error)) throw new Err(409, /phone/i.test(msg) ? 'This mobile number is already registered' : 'Email already registered');
+          console.error('register failed', r.error);
+          throw new Err(500, /phone/i.test(msg) ? 'Mobile number storage is not ready. Run add_mobile_and_vendor_profile.sql in the SQL editor, then try again.' : 'Could not create the account. Please try again.');
+        }
         return J({ ok: true, message: role === 'vendor' ? 'Awaiting admin approval' : 'Registered' });
       }
       case 'POST /auth/login': {
-        const r = ok(await db.from('users').select('id,role,name,pw,approved').eq('email', String(body.email || '').toLowerCase()).eq('role', String(body.role || '')));
+        const r = ok(await db.from('users').select('id,role,name,pw,approved,profile_done').eq('email', String(body.email || '').toLowerCase()).eq('role', String(body.role || '')));
         const u = r[0];
         if (!u || !(await same(String(body.password || ''), u.pw))) throw new Err(401, 'Invalid credentials');
         if (!u.approved) throw new Err(403, 'Account awaiting approval');
-        return J({ token: sign({ id: u.id, role: u.role, name: u.name }, env.JWT_SECRET), user: { id: u.id, role: u.role, name: u.name } });
+        return J({ token: sign({ id: u.id, role: u.role, name: u.name }, env.JWT_SECRET), user: { id: u.id, role: u.role, name: u.name, profile_done: u.role !== 'vendor' || !!u.profile_done } });
       }
       case 'GET /categories': return J(ok(await db.from('categories').select('id,name,option_names').order('name')));
       case 'POST /categories': {
@@ -261,12 +301,12 @@ export async function onRequest({ request, env }) {
         return J(d);
       }
       case 'POST /products': {
-        const u = await who(request, env, db, ['admin', 'vendor']);
+        const u = await who(request, env, db, ['admin', 'vendor']); await needProfile(db, u);
         const r = cleanP(body, u); if (r.e) throw new Err(400, r.e);
         await importProducts(db, u, [body]); return J({ ok: true });
       }
       case 'POST /products/bulk': {
-        const u = await who(request, env, db, ['admin', 'vendor']);
+        const u = await who(request, env, db, ['admin', 'vendor']); await needProfile(db, u);
         return J(await importProducts(db, u, Array.isArray(body.products) ? body.products : []));
       }
       case 'PATCH /products/:id': {   // edit name, description or the image list (max 12)
@@ -279,7 +319,7 @@ export async function onRequest({ request, env }) {
         ok(await db.from('products').update(up).eq('id', id)); return J({ ok: true });
       }
       case 'POST /products/:id/variants': {
-        const u = await who(request, env, db, ['admin', 'vendor']); const pr = await ownProduct(db, u, id);
+        const u = await who(request, env, db, ['admin', 'vendor']); await needProfile(db, u); const pr = await ownProduct(db, u, id);
         const on = pr.option_names || [];
         if (!on.length) throw new Err(400, 'This product has no variant options');
         const e = chkV(body); if (e) throw new Err(400, e);
@@ -317,6 +357,25 @@ export async function onRequest({ request, env }) {
         if (r.error) throw new Err(409, 'This variant has orders. Set its stock to 0 instead.');
         return J({ ok: true });
       }
+      case 'GET /me/profile': {
+        const u = await who(request, env, db, ['vendor']);
+        const r = ok(await db.from('users').select('name,phone,business_name,gstin,addr_line1,addr_line2,city,state,pincode,profile_done').eq('id', u.id));
+        return J(r[0] || {});
+      }
+      case 'PUT /me/profile': {   // sellers add their GSTIN and full address after approval
+        const u = await who(request, env, db, ['vendor']);
+        const cur = ok(await db.from('users').select('phone').eq('id', u.id));
+        const c = cleanProfile(body, !(cur[0] && cur[0].phone)); if (c.e) throw new Err(400, c.e);
+        const up = { ...c.a }; if (c.phone) up.phone = c.phone;
+        const r = await db.from('users').update(up).eq('id', u.id);
+        if (r.error) {
+          const msg = String(r.error.message || '') + ' ' + String(r.error.details || '');
+          if (isDup(r.error)) throw new Err(409, /gstin/i.test(msg) ? 'This GSTIN is already registered with another seller account' : 'This mobile number is already registered');
+          console.error('profile save failed', r.error);
+          throw new Err(500, 'Could not save the profile. Run add_mobile_and_vendor_profile.sql in the SQL editor, then try again.');
+        }
+        return J({ ok: true });
+      }
       case 'GET /admin/products': {
         await who(request, env, db, ['admin']); const [l, off] = page();
         return J(ok(await db.rpc('bc_admin_products', { st: q.get('status') || '', lim: l, off })));
@@ -331,7 +390,7 @@ export async function onRequest({ request, env }) {
       }
       case 'GET /admin/vendors': {
         await who(request, env, db, ['admin']);
-        return J(ok(await db.from('users').select('id,name,email,approved,created_at').eq('role', 'vendor').order('id', { ascending: false })));
+        return J(ok(await db.from('users').select('id,name,email,phone,approved,created_at,business_name,gstin,addr_line1,addr_line2,city,state,pincode,profile_done').eq('role', 'vendor').order('id', { ascending: false })));
       }
       case 'PATCH /admin/vendors/:id': {
         await who(request, env, db, ['admin']);
