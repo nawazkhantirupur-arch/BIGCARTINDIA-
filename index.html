@@ -40,6 +40,7 @@ input,select{width:100%;padding:9px 11px;border:1px solid var(--br);border-radiu
 .tw1{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.x{padding:0 7px;font-size:12px}
 td .th{cursor:default}
 .chip.na{opacity:.45;text-decoration:line-through}
+.rad{display:block;padding:8px 10px;border:1px solid var(--br);border-radius:10px;margin:6px 0;cursor:pointer;font-weight:400}.rad input{width:auto;margin-right:6px}
 .warn{background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
 footer.site{background:var(--pri2);color:#cbd5e1;padding:22px 16px;margin-top:30px;font-size:14px;line-height:1.7}
 footer.site .in{max-width:1100px;margin:0 auto}footer.site a{color:#fff;margin:0 14px 4px 0;display:inline-block}footer.site b{color:#fff}
@@ -63,7 +64,7 @@ body{min-height:100vh;display:flex;flex-direction:column}main{flex:1;width:100%}
 <script src="/site-config.js"></script><script src="/policy.js"></script>
 <script>
 var API='';
-var S={v:'shop',cat:'',q:'',pg:1,more:false,cats:[],prods:[],cart:[],me:null,tok:'',msg:'',mode:'login',role:'customer',pf:'pending',bulk:'',pd:null,sel:{},gi:null,names:[],rows:[],imgs:[],mine:[],f:{n:'',e:'',ph:''},ep:false};
+var S={v:'shop',cat:'',q:'',pg:1,more:false,cats:[],prods:[],cart:[],me:null,tok:'',msg:'',mode:'login',role:'customer',pf:'pending',bulk:'',pd:null,sel:{},gi:null,names:[],rows:[],imgs:[],mine:[],f:{n:'',e:'',ph:'',pw:''},ep:false,otp:{sent:false,phone:''}};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inr(n){return '₹'+Number(n).toLocaleString('en-IN')}
@@ -140,19 +141,46 @@ function checkout(){
  if(!S.me||S.me.role!='customer'){S.msg='Please login as a customer to order.';S.v='auth';S.role='customer';return draw()}
  act(async function(){var r=await api('/api/orders',{m:'POST',b:{items:S.cart.map(function(c){return{variant_id:c.vid,qty:c.qty}})}});S.cart=[];S.v='dash';S.msg='Order #'+r.order_id+' placed. Total '+inr(r.total);await loadProds()});
 }
+function maskPh(p){return '+91 '+p.slice(0,2)+'XXX XX'+p.slice(7)}
+function goMode(k){saveF();if(k!='login'&&S.role=='admin')S.role='customer';S.mode=k;S.otp={sent:false,phone:''};S.msg='';draw()}
 async function auth(){
- var up=S.mode=='signup';
- return '<div class="card" style="max-width:420px;margin:auto"><div class="tabs"><button class="'+(up?'g':'')+'" onclick="S.mode=\'login\';draw()">Login</button><button class="'+(up?'':'g')+'" onclick="S.mode=\'signup\';draw()">Sign up</button></div>'+
- '<label>Account type</label><select onchange="chRole(this.value)"><option value="customer"'+(S.role=='customer'?' selected':'')+'>Customer</option><option value="vendor"'+(S.role=='vendor'?' selected':'')+'>Vendor</option><option value="admin"'+(S.role=='admin'?' selected':'')+'>Admin</option></select>'+
- (up?'<label>'+(S.role=='vendor'?'Shop name':'Full name')+'</label><input id="n" value="'+esc(S.f.n)+'" autocomplete="name">':'')+'<label>Email</label><input id="e" type="email" value="'+esc(S.f.e)+'" autocomplete="email">'+(up?'<label>Mobile number (10 digits, required)</label><div class="row" style="flex-wrap:nowrap;align-items:center;gap:6px"><span style="flex:0 0 auto;min-width:0">+91</span><input id="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="9876543210" value="'+esc(S.f.ph)+'" autocomplete="tel-national"></div>':'')+'<label>Password (8+ characters)</label><input id="p" type="password" autocomplete="'+(up?'new-password':'current-password')+'"><br><br><button onclick="'+(up?'signup()':'login()')+'">'+(up?'Create account':'Login')+'</button></div>';
+ var m=S.mode,up=m=='signup',fg=m=='forgot',o=S.otp||{sent:false},step2=(up||fg)&&o.sent;
+ var tab=function(k,t){return '<button class="'+(m==k?'':'g')+'" onclick="goMode(\''+k+'\')">'+t+'</button>'};
+ var h='<div class="card" style="max-width:420px;margin:auto"><div class="tabs">'+tab('login','Login')+tab('signup','Sign up')+'</div>';
+ if(fg)h+='<h3 style="margin:0 0 6px">Reset your password</h3>';
+ if(!step2){
+  h+='<label>Account type</label><select onchange="chRole(this.value)"><option value="customer"'+(S.role=='customer'?' selected':'')+'>Customer</option><option value="vendor"'+(S.role=='vendor'?' selected':'')+'>Vendor</option>'+(m=='login'?'<option value="admin"'+(S.role=='admin'?' selected':'')+'>Admin</option>':'')+'</select>';
+  if(up)h+='<label>'+(S.role=='vendor'?'Shop name':'Full name')+'</label><input id="n" value="'+esc(S.f.n)+'" autocomplete="name">';
+  if(!fg)h+='<label>Email</label><input id="e" type="email" value="'+esc(S.f.e)+'" autocomplete="email">';
+  if(up||fg)h+='<label>Mobile number (10 digits'+(up?', required':'')+')</label><div class="row" style="flex-wrap:nowrap;align-items:center;gap:6px"><span style="flex:0 0 auto;min-width:0">+91</span><input id="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="9876543210" value="'+esc(S.f.ph)+'" autocomplete="tel-national"></div>';
+  if(!fg)h+='<label>Password (8+ characters)</label><input id="p" type="password" value="'+(up?esc(S.f.pw):'')+'" autocomplete="'+(up?'new-password':'current-password')+'">';
+  h+='<br><br>'+(m=='login'?'<button onclick="login()">Login</button> <button class="g" onclick="goMode(\'forgot\')">Forgot password?</button>':'<button onclick="startOtp()">Send OTP to my mobile</button>');
+  if(up||fg)h+='<p class="mut" style="margin-top:10px">'+(up?'We will send a one-time password (OTP) by SMS to verify your mobile number.':'We will send an OTP to the mobile number saved in your account.')+'</p>';
+ }else{
+  h+='<p>An OTP has been sent to <b>'+esc(maskPh(o.phone))+'</b>. It is valid for 10 minutes.</p><label>Enter the 6-digit OTP</label><input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">'+
+   (fg?'<label>New password (8+ characters)</label><input id="np" type="password" autocomplete="new-password">':'')+
+   '<br><br><button onclick="'+(fg?'resetPw()':'signup()')+'">'+(fg?'Reset password':'Verify and create account')+'</button> <button class="g" onclick="resendOtp()">Resend OTP</button> <button class="g" onclick="S.otp={sent:false,phone:\'\'};draw()">Change details</button>';
+ }
+ return h+'</div>';
 }
 function fv(i,k){var e=document.getElementById(i);return e?e.value.trim():S.f[k]}
-function saveF(){S.f={n:fv('n','n'),e:fv('e','e'),ph:fv('ph','ph')}}
+function saveF(){S.f={n:fv('n','n'),e:fv('e','e'),ph:fv('ph','ph'),pw:fv('p','pw')}}
 function chRole(v){S.role=v;saveF();draw()}
-function login(){saveF();act(async function(){var d=await api('/api/auth/login',{m:'POST',b:{role:S.role,email:val('e'),password:val('p')}});S.tok=d.token;S.me=d.user;ls('bc_t',d.token);ls('bc_u',JSON.stringify(d.user));S.v='dash';S.msg='';S.f={n:'',e:'',ph:''}})}
-function signup(){saveF();var ph=S.f.ph.replace(/[\s\-()]/g,'').replace(/^(\+91|91|0)(?=\d{10}$)/,'');
- if(!/^[6-9]\d{9}$/.test(ph)){S.msg='Enter a valid 10-digit Indian mobile number (it starts with 6, 7, 8 or 9).';return draw()}
- act(async function(){var d=await api('/api/auth/register',{m:'POST',b:{role:S.role,name:val('n'),email:val('e'),phone:ph,password:val('p')}});S.f={n:'',e:S.f.e,ph:''};S.mode='login';S.msg=d.message+'. Please login.'})}
+function login(){saveF();act(async function(){var d=await api('/api/auth/login',{m:'POST',b:{role:S.role,email:val('e'),password:val('p')}});S.tok=d.token;S.me=d.user;ls('bc_t',d.token);ls('bc_u',JSON.stringify(d.user));S.v='dash';S.msg='';S.f={n:'',e:'',ph:'',pw:''}})}
+function startOtp(){
+ saveF();var ph=normPh(S.f.ph),up=S.mode=='signup';
+ var err=up&&S.f.n.length<2?'Enter your '+(S.role=='vendor'?'shop name':'full name')+'.':up&&!/^\S+@\S+\.\S+$/.test(S.f.e)?'Enter a valid email address.':!ph?'Enter a valid 10-digit Indian mobile number (it starts with 6, 7, 8 or 9).':up&&S.f.pw.length<8?'Choose a password of at least 8 characters.':'';
+ if(err){S.msg=err;return draw()}
+ act(async function(){var d=await api('/api/auth/otp/send',{m:'POST',b:{phone:ph,role:S.role,purpose:up?'signup':'reset'}});S.f.ph=ph;S.otp={sent:true,phone:ph,at:Date.now()};S.msg=d.message})
+}
+function resendOtp(){var w=30-Math.floor((Date.now()-(S.otp.at||0))/1000);if(w>0){S.msg='Please wait '+w+' seconds before asking for another OTP.';return draw()}
+ act(async function(){var d=await api('/api/auth/otp/send',{m:'POST',b:{phone:S.otp.phone,role:S.role,purpose:S.mode=='signup'?'signup':'reset'}});S.otp.at=Date.now();S.msg=d.message})}
+function signup(){var code=val('otp');if(!/^\d{6}$/.test(code)){S.msg='Enter the 6-digit OTP.';return draw()}
+ act(async function(){var d=await api('/api/auth/register',{m:'POST',b:{role:S.role,name:S.f.n,email:S.f.e,phone:S.otp.phone,password:S.f.pw,otp:code}});S.f={n:'',e:S.f.e,ph:'',pw:''};S.otp={sent:false,phone:''};S.mode='login';S.msg=d.message+'. Please login.'})}
+function resetPw(){var code=val('otp'),pw=document.getElementById('np').value;
+ if(!/^\d{6}$/.test(code)){S.msg='Enter the 6-digit OTP.';return draw()}
+ if(pw.length<8){S.msg='The new password must have at least 8 characters.';return draw()}
+ act(async function(){await api('/api/auth/reset',{m:'POST',b:{role:S.role,phone:S.otp.phone,otp:code,password:pw}});S.otp={sent:false,phone:''};S.f.pw='';S.mode='login';S.msg='Password changed. Please login with your new password.'})}
 async function dash(){if(!S.me)return auth();return await ({customer:custD,vendor:venHome,admin:admD}[S.me.role])()}
 async function custD(){
  var o=await api('/api/orders/me'),h='<h2>My Orders</h2><div class="card tw"><table><tr><th>#</th><th>Date</th><th>Total</th></tr>';
@@ -293,7 +321,7 @@ async function admD(){
  var r=await Promise.all([api('/api/admin/stats'),api('/api/admin/vendors'),api('/api/admin/products?limit=100&status='+S.pf)]),st=r[0];
  var h='<h2>Admin Panel</h2><div class="stats"><div class="card stat"><b>'+st.vendors+'</b>Vendors</div><div class="card stat"><b>'+st.customers+'</b>Customers</div><div class="card stat"><b>'+st.products+'</b>Products</div><div class="card stat"><b>'+inr(st.sales)+'</b>Total sales</div><div class="card stat"><b>'+inr(st.commission_earned)+'</b>Commission ('+st.commission_percent+'%)</div></div>';
  h+='<div class="card tw"><h3>Vendors</h3><table><tr><th>Shop / business</th><th>Email</th><th>Mobile</th><th>GSTIN</th><th>Address</th><th>Status</th><th></th></tr>';
- r[1].forEach(function(u){h+='<tr><td>'+esc(u.name)+(u.business_name?'<br><span class="mut">'+esc(u.business_name)+'</span>':'')+'</td><td>'+esc(u.email)+'</td><td>'+esc(u.phone||'—')+'</td><td>'+esc(u.gstin||'—')+'</td><td style="white-space:normal;min-width:180px">'+esc(addrText(u)||'Profile pending')+'</td><td><span class="tag '+(u.approved?'approved':'pending')+'">'+(u.approved?'approved':'pending')+'</span></td><td><button class="g" onclick="tv('+u.id+','+(u.approved?0:1)+')">'+(u.approved?'Suspend':'Approve')+'</button></td></tr>'});
+ r[1].forEach(function(u){h+='<tr><td>'+esc(u.name)+(u.business_name?'<br><span class="mut">'+esc(u.business_name)+'</span>':'')+'</td><td>'+esc(u.email)+'</td><td>'+esc(u.phone||'—')+(u.phone_verified?' ✓':'')+'</td><td style="white-space:normal;min-width:150px">'+esc(gstText(u))+'</td><td style="white-space:normal;min-width:180px">'+esc(addrText(u)||'Profile pending')+'</td><td><span class="tag '+(u.approved?'approved':'pending')+'">'+(u.approved?'approved':'pending')+'</span></td><td><button class="g" onclick="tv('+u.id+','+(u.approved?0:1)+')">'+(u.approved?'Suspend':'Approve')+'</button></td></tr>'});
  h+='</table></div><br><div class="card tw"><h3>Product listings</h3><div class="row"><select onchange="S.pf=this.value;draw()">'+['pending','approved','rejected',''].map(function(s){return'<option value="'+s+'"'+(S.pf==s?' selected':'')+'>'+(s||'all')+'</option>'}).join('')+'</select><button onclick="apAll()">✔ Approve all pending</button></div><br><table><tr><th>Product</th><th>Vendor</th><th>Variants</th><th>Price</th><th>Margin</th><th>Stock</th><th>Status</th><th></th></tr>';
  r[2].forEach(function(p){h+='<tr><td>'+(p.image?'<img class="th" src="'+esc(p.image)+'" alt=""> ':esc(p.icon)+' ')+esc(p.name)+'</td><td>'+esc(p.vendor)+'</td><td>'+p.nv+'</td><td>'+inr(p.price)+(p.price_max>p.price?' – '+inr(p.price_max):'')+'</td><td>'+p.margin_min+(p.margin_max>p.margin_min?'–'+p.margin_max:'')+'%</td><td>'+p.stock+'</td><td><span class="tag '+p.status+'">'+p.status+'</span></td><td><button onclick="ps_('+p.id+',\'approved\')">Approve</button> <button class="g" onclick="ps_('+p.id+',\'rejected\')">Reject</button></td></tr>'});
  h+='</table></div><br><div class="card"><label>Platform commission (%)</label><input type="number" min="0" max="30" value="'+st.commission_percent+'" onchange="setComm(this.value)"></div><br>';
@@ -304,24 +332,37 @@ function ps_(id,s){act(function(){return api('/api/admin/products/'+id,{m:'PATCH
 function apAll(){act(async function(){var d=await api('/api/admin/products/approve-all',{m:'POST'});S.msg=d.approved+' listings approved.';await loadProds()})}
 function setComm(v){act(async function(){await api('/api/admin/commission',{m:'PUT',b:{percent:+v}});S.msg='Commission updated.'})}
 
-// ---- seller business profile (GSTIN and full address) ----
+// ---- seller business profile (GST details and full address) ----
 var STATES=['Andaman and Nicobar Islands','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Lakshadweep','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'];
 function gstOk(g){if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g))return false;var cs='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',sum=0;
  for(var i=0;i<14;i++){var p=cs.indexOf(g[i])*(i%2?2:1);sum+=Math.floor(p/36)+(p%36)}return cs[(36-(sum%36))%36]===g[14]}
+function panOk(p){return /^[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z]$/.test(p)}
 function normPh(v){var p=String(v||'').replace(/[\s\-()]/g,'').replace(/^(\+91|91|0)(?=\d{10}$)/,'');return /^[6-9]\d{9}$/.test(p)?p:''}
 function addrText(p){return [p.addr_line1,p.addr_line2,p.city,(p.state||'')+(p.pincode?' - '+p.pincode:'')].filter(function(x){return x&&String(x).trim()}).join(', ')}
+function gstText(u){return u.gstin?u.gstin:(u.gst_status=='unregistered'?'Unregistered small seller · PAN '+(u.pan||'—')+' · Enrolment ID '+(u.gst_enrolment||'—'):'—')}
 function sellerInfo(p){var s=p.seller;if(!s||!s.name)return '';
- return '<details style="margin:8px 0"><summary>Seller information</summary><div class="mut" style="margin-top:6px">Sold by <b>'+esc(s.name)+'</b>'+(s.gstin?'<br>GSTIN: '+esc(s.gstin):'')+(s.address?'<br>Address: '+esc(s.address):'')+'</div></details>'}
+ return '<details style="margin:8px 0"><summary>Seller information</summary><div class="mut" style="margin-top:6px">Sold by <b>'+esc(s.name)+'</b>'+
+  (s.gst_status=='unregistered'?'<br>GST: registration not required (small seller). Supplies only within '+esc(s.state||'its own State')+'.':(s.gstin?'<br>GSTIN: '+esc(s.gstin):''))+
+  (s.address?'<br>Address: '+esc(s.address):'')+'</div></details>'}
 async function venHome(){
  var p=await api('/api/me/profile');S.me.profile_done=!!p.profile_done;ls('bc_u',JSON.stringify(S.me));
  if(!p.profile_done)return profileForm(p,true);
  if(S.ep)return profileForm(p,false);
- return '<div class="card" style="margin-bottom:14px"><b>🏢 '+esc(p.business_name)+'</b> <span class="tag approved">Profile complete</span><div class="mut">GSTIN '+esc(p.gstin)+' · '+esc(addrText(p))+' · Mobile '+esc(p.phone||'—')+'</div><button class="g" style="margin-top:6px" onclick="S.ep=true;draw()">Edit business profile</button></div>'+await venD();
+ return '<div class="card" style="margin-bottom:14px"><b>🏢 '+esc(p.business_name)+'</b> <span class="tag approved">Profile complete</span><div class="mut">'+(p.gst_status=='unregistered'?'Unregistered small seller · PAN '+esc(p.pan)+' · Enrolment ID '+esc(p.gst_enrolment):'GSTIN '+esc(p.gstin))+' · '+esc(addrText(p))+' · Mobile '+esc(p.phone||'—')+'</div><button class="g" style="margin-top:6px" onclick="S.ep=true;draw()">Edit business profile</button></div>'+await venD();
 }
+function togGst(){var u=document.getElementById('gsr2').checked;document.getElementById('gbox').style.display=u?'none':'';document.getElementById('ubox').style.display=u?'':'none'}
 function profileForm(p,first){
- return (first?'<div class="warn"><b>Welcome! Your seller account is approved.</b><br>Before you can list products, please add your GST number and your full business address. Customers will see your business name, GSTIN and address as seller information.</div>':'')+
- '<div class="card"><h3>🏢 Business profile</h3><label>Business name (as on your GST registration)</label><input id="bn" value="'+esc(p.business_name||p.name||(S.me&&S.me.name)||'')+'">'+
- '<label>GSTIN (15 characters)</label><input id="gs" value="'+esc(p.gstin)+'" maxlength="17" style="text-transform:uppercase" placeholder="for example 33ABCDE1234F1Z5">'+
+ var un=p.gst_status=='unregistered';
+ return (first?'<div class="warn"><b>Welcome! Your seller account is approved.</b><br>Before you can list products, please add your GST details and your full business address. Customers will see your business name, GST status and address as seller information.</div>':'')+
+ '<div class="card"><h3>🏢 Business profile</h3><label>Business name (as on your GST or business registration)</label><input id="bn" value="'+esc(p.business_name||p.name||(S.me&&S.me.name)||'')+'">'+
+ '<label>GST registration</label>'+
+ '<label class="rad"><input type="radio" name="gsr" id="gsr1" '+(un?'':'checked')+' onchange="togGst()"> I have a GSTIN</label>'+
+ '<label class="rad"><input type="radio" name="gsr" id="gsr2" '+(un?'checked':'')+' onchange="togGst()"> I do not have a GSTIN (small seller allowed to sell without GST registration)</label>'+
+ '<div id="gbox" style="'+(un?'display:none':'')+'"><label>GSTIN (15 characters)</label><input id="gs" value="'+esc(p.gstin)+'" maxlength="17" style="text-transform:uppercase" placeholder="for example 33ABCDE1234F1Z5"></div>'+
+ '<div id="ubox" style="'+(un?'':'display:none')+'"><div class="warn">Sellers without GST registration may sell <b>goods only</b>, and only <b>within one State or Union Territory</b> (no sales to other States). You need your PAN and the <b>GST enrolment ID</b> that you get by enrolling on the GST portal (gst.gov.in).</div>'+
+ '<label>PAN of the business owner</label><input id="pnum" value="'+esc(un?p.pan:'')+'" maxlength="10" style="text-transform:uppercase" placeholder="ABCDE1234F">'+
+ '<label>GST enrolment ID</label><input id="enr" value="'+esc(p.gst_enrolment)+'" maxlength="22" style="text-transform:uppercase">'+
+ '<label class="rad"><input type="checkbox" id="dcl" '+(un?'checked':'')+'> I declare that I am not required to register under GST (my turnover is below the limit), that I will supply goods only within my own State or Union Territory (the State in my address below), that the PAN and enrolment ID are mine, and that I will register under GST and update this profile when that becomes necessary.</label></div>'+
  '<label>Address line 1 (door number, street)</label><input id="a1" value="'+esc(p.addr_line1)+'">'+
  '<label>Address line 2 (area, landmark) - optional</label><input id="a2" value="'+esc(p.addr_line2)+'">'+
  '<div class="row"><div><label>City</label><input id="ci" value="'+esc(p.city)+'"></div><div><label>State</label><input id="st" list="states" value="'+esc(p.state)+'"></div><div><label>PIN code</label><input id="pin" maxlength="6" inputmode="numeric" value="'+esc(p.pincode)+'"></div></div>'+
@@ -330,10 +371,20 @@ function profileForm(p,first){
  '<div id="pferr" style="margin-top:10px"></div><br><button onclick="saveProfile()">Save and continue</button>'+(first?'':' <button class="g" onclick="S.ep=false;draw()">Cancel</button>')+'</div>';
 }
 function saveProfile(){
- var g=function(i){var e=document.getElementById(i);return e?e.value.trim():''},pe=document.getElementById('pferr'),hasMo=!!document.getElementById('mo');
- var b={business_name:g('bn'),gstin:g('gs').toUpperCase().replace(/[\s-]/g,''),addr_line1:g('a1'),addr_line2:g('a2'),city:g('ci'),state:g('st'),pincode:g('pin')};
+ var g=function(i){var e=document.getElementById(i);return e?e.value.trim():''},pe=document.getElementById('pferr'),hasMo=!!document.getElementById('mo'),un=document.getElementById('gsr2').checked;
+ var b={business_name:g('bn'),gst_status:un?'unregistered':'registered',addr_line1:g('a1'),addr_line2:g('a2'),city:g('ci'),state:g('st'),pincode:g('pin')};
+ if(un){b.pan=g('pnum').toUpperCase().replace(/\s/g,'');b.gst_enrolment=g('enr').toUpperCase().replace(/[\s-]/g,'');b.declaration=!!document.getElementById('dcl').checked}
+ else b.gstin=g('gs').toUpperCase().replace(/[\s-]/g,'');
  if(hasMo)b.phone=normPh(g('mo'));
- var err=b.business_name.length<2?'Enter your business name.':!gstOk(b.gstin)?'Enter a valid 15-character GSTIN. Please check every character.':b.addr_line1.length<3?'Enter the address (door number and street).':(!b.city||!b.state)?'Enter city and state.':!/^[1-9]\d{5}$/.test(b.pincode)?'Enter a valid 6-digit PIN code.':(hasMo&&!b.phone)?'Enter a valid 10-digit mobile number.':'';
+ var err=b.business_name.length<2?'Enter your business name.':
+  (!un&&!gstOk(b.gstin))?'Enter a valid 15-character GSTIN. Please check every character.':
+  (un&&!panOk(b.pan))?'Enter a valid PAN (for example ABCDE1234F).':
+  (un&&!/^[A-Z0-9]{6,20}$/.test(b.gst_enrolment))?'Enter your GST enrolment ID (issued on the GST portal).':
+  (un&&!b.declaration)?'Please tick the declaration.':
+  b.addr_line1.length<3?'Enter the address (door number and street).':
+  (!b.city||!b.state)?'Enter city and state.':
+  !/^[1-9]\d{5}$/.test(b.pincode)?'Enter a valid 6-digit PIN code.':
+  (hasMo&&!b.phone)?'Enter a valid 10-digit mobile number.':'';
  if(err){pe.innerHTML='<div class="msg">'+esc(err)+'</div>';return}
  api('/api/me/profile',{m:'PUT',b:b}).then(function(){S.ep=false;S.me.profile_done=true;ls('bc_u',JSON.stringify(S.me));S.msg='Business profile saved. You can now list products.';return draw()})
   .catch(function(e){pe.innerHTML='<div class="msg">'+esc(e.message)+'</div>'})
